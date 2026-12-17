@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: lifedrop-blood-donor
+    runtime: python
+    plan: 0.5c-512mb
+    region: oregon
+    rootDir: lifedrop-blood-donor-website/blood_donor_site
+    buildCommand: pip install -r requirements.txt
+    startCommand: "gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120 app:app"
+    healthCheckPath: /health
+    disk:
+      name: lifedrop-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.13.4
+      - key: BLOOD_DONOR_DATABASE
+        value: /var/data/donors.sqlite3
+      - key: BLOOD_DONOR_SECRET_KEY
+        generateValue: true
+      - key: BLOOD_DONOR_ADMIN_EMAIL
+        sync: false
+      - key: BLOOD_DONOR_ADMIN_PASSWORD
+        sync: false

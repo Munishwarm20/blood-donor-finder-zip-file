@@ -10,21 +10,39 @@ from urllib.parse import quote_plus
 
 from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 
 BASE_DIR = Path(__file__).resolve().parent
-app = Flask(__name__)
+APP_ENV = os.environ.get("APP_ENV", "development").strip().lower()
+IS_PRODUCTION = APP_ENV == "production" or os.environ.get("RENDER", "").lower() == "true"
+SECRET_KEY = os.environ.get("BLOOD_DONOR_SECRET_KEY")
+if IS_PRODUCTION and not SECRET_KEY:
+    raise RuntimeError("BLOOD_DONOR_SECRET_KEY must be configured in production.")
+if not SECRET_KEY:
+    SECRET_KEY = secrets.token_urlsafe(32)
+
+app = Flask(
+    __name__,
+    static_folder=str(BASE_DIR / "static"),
+    template_folder=str(BASE_DIR / "templates"),
+)
 app.config.update(
-    SECRET_KEY=os.environ.get("BLOOD_DONOR_SECRET_KEY") or secrets.token_hex(32),
+    SECRET_KEY=SECRET_KEY,
     DATABASE_PATH=Path(
         os.environ.get(
             "BLOOD_DONOR_DATABASE",
             BASE_DIR / "instance" / "donors.sqlite3",
         )
-    ),
+    ).expanduser(),
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=IS_PRODUCTION,
+    PREFERRED_URL_SCHEME="https" if IS_PRODUCTION else "http",
+    MAX_CONTENT_LENGTH=16 * 1024,
 )
+if IS_PRODUCTION:
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 BLOOD_GROUPS = ("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
 PHONE_PATTERN = re.compile(r"^[0-9+().\-\s]{7,24}$")
@@ -507,6 +525,12 @@ def admin_dashboard():
 
 @app.get("/health")
 def health():
+    try:
+        with connect_database() as connection:
+            connection.execute("SELECT 1").fetchone()
+    except sqlite3.Error:
+        app.logger.exception("LifeDrop database health check failed.")
+        return {"ok": False, "service": "LifeDrop", "status": "unavailable"}, 503
     return {"ok": True, "service": "LifeDrop", "status": "running"}
 
 

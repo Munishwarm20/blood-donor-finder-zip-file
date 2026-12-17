@@ -1,42 +1,33 @@
-# LifeDrop Blood Donor Website
+# LifeDrop — Blood Donor Website
 
-A separate, local Flask prototype for donor registration, a members-only opt-in donor directory, and hospital/blood-centre location listings. The existing hand gesture project is unchanged.
+Flask application for donor accounts, an opt-in members-only donor directory, and hospital-location listings. Templates and static files are served directly by Flask from this directory.
 
-## Run on Windows
+## Run locally on Windows
 
-Extract the ZIP, open PowerShell in the extracted folder, and run:
+Open PowerShell in this directory:
 
 ```powershell
-cd .\blood_donor_site
-python -m venv .venv
+py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+$env:BLOOD_DONOR_SECRET_KEY = python -c "import secrets; print(secrets.token_urlsafe(32))"
 python app.py
 ```
 
-Open <http://127.0.0.1:5001>. Keep the terminal running while you use the site. User accounts and donor profiles are stored in `instance\donors.sqlite3`; the ZIP excludes local database files and creates a fresh database on first run.
+Visit <http://127.0.0.1:5001>. SQLite is created at `instance\donors.sqlite3`. To create an admin account before the first run, set `BLOOD_DONOR_ADMIN_EMAIL` and `BLOOD_DONOR_ADMIN_PASSWORD` in the environment. The password must have at least 12 characters.
 
-The shared backend entry point can also serve the same website and database on port `5002`. Open a second PowerShell terminal at the extracted project root:
+Run the test suite with:
 
 ```powershell
-cd .\backend\blood_donor
-$env:BLOOD_DONOR_PORT = "5002"
-python server.py
+python -m unittest discover -s tests -v
 ```
 
-Open <http://127.0.0.1:5002>. Both entry points use the same donor-site application and database.
+## GitHub and Render
 
-## Accounts and privacy
+The repository-root `render.yaml` configures the Render Blueprint. Deploy the GitHub repository through **New → Blueprint** in Render; the Blueprint uses Gunicorn, a generated production secret, and a persistent disk mounted at `/var/data`. A paid Render web-service plan is required for that disk. See the repository-root `README.md` for deployment, admin setup, and safe database-migration instructions.
 
-- Patients and donors can create accounts at `/signup` and sign in at `/login`.
-- Donor contact details are excluded from search unless the donor opts in. Signed-in members can see contact information for listed donors. Donors can turn listing off in **My account**.
-- Admin accounts cannot be created through public signup. To provision one, set both `BLOOD_DONOR_ADMIN_EMAIL` and `BLOOD_DONOR_ADMIN_PASSWORD` before starting the app. Use a password of at least 12 characters. The password is stored as a one-way hash.
-- Set a stable `BLOOD_DONOR_SECRET_KEY` for deployments where sessions must survive restarts. Do not publish this value.
-- The hospital list is the 54 locations supplied for this project. The app does not have a verified blood-stock feed: inventory, opening hours, and donor acceptance must be confirmed directly with each facility.
-- The nearby search requests browser location only after the user presses **Use my location**. Coordinates are not saved or sent to the Flask app; if the user proceeds, the browser opens Google Maps with those coordinates.
+When deploying this directory as a separate repository or from the ZIP, put `render.yaml` at that repository's root and set `rootDir: blood_donor_site` (or omit `rootDir` if this directory itself is the repository root).
 
-To access it from another device on the same Wi-Fi, set `BLOOD_DONOR_HOST` to `0.0.0.0` before starting and use this computer's Wi-Fi IP with port `5001`. Windows Firewall may need to allow Python on the private network.
+## Existing data and privacy
 
-Run the tests from `blood_donor_site` with `python -m unittest discover -s tests -v`.
-
-This is a demo, not a medical service. Registration does not confirm donor eligibility or current blood availability; refer to a licensed donation center. Do not expose this prototype to the public internet without appropriate privacy, security, and data-retention measures.
+The default database is `instance\donors.sqlite3`; `BLOOD_DONOR_DATABASE` can point it to another path. The app creates missing tables without replacing compatible existing tables. Keep database files and secret values out of GitHub. Donor phone numbers are only visible to signed-in members when the donor opts in. Hospital stock is not live or verified.
