@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffaf7">
+  <meta name="description" content="Join your local blood donor community. Register your blood group and city to be available when help is needed.">
+  <title>LifeDrop — Give blood. Give hope.</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="LifeDrop home">
+      <span class="brand-mark" aria-hidden="true">+</span>
+      <span>Life<span>Drop</span></span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="{{ url_for('hospitals') }}">Hospitals</a>
+      {% if current_user %}
+      <a href="{{ url_for('donor_directory') }}">Find donors</a>
+      <a href="{{ url_for('account') }}">My account</a>
+      {% else %}
+      <a href="{{ url_for('login', next=url_for('donor_directory')) }}">Find donors</a>
+      {% endif %}
+      {% if current_user %}
+      <form class="nav-logout" method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ session['csrf_token'] }}">
+        <button type="submit">Sign out</button>
+      </form>
+      {% else %}
+      <a href="{{ url_for('login') }}">Sign in</a>
+      {% endif %}
+      <a class="nav-cta" href="#register">Become a donor <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> A LITTLE OF YOU. A LOT OF HOPE.</div>
+        <h1>One donation.<br><span>More tomorrows.</span></h1>
+        <p class="hero-intro">A simple way to say “I’m here.” Register as a donor and help make it easier for your community to find support when it matters.</p>
+        <a class="button button-primary" href="#register">I want to donate <span aria-hidden="true">→</span></a>
+        <div class="hero-note"><span class="heart">♥</span> Every donor can make a meaningful difference.</div>
+      </div>
+      <div class="hero-art" aria-label="Illustration of a drop of blood">
+        <div class="art-orbit orbit-one"></div>
+        <div class="art-orbit orbit-two"></div>
+        <div class="art-spark spark-one">✦</div>
+        <div class="art-spark spark-two">✦</div>
+        <div class="drop-shadow"></div>
+        <div class="blood-drop"><span>+</span></div>
+        <div class="art-caption"><span class="caption-dot"></span> SMALL ACT, BIG IMPACT</div>
+      </div>
+    </section>
+
+    <section class="impact-strip" id="why-donate">
+      <div class="impact-heading"><span class="section-kicker">WHY IT MATTERS</span><strong>Showing up for each other<br>changes everything.</strong></div>
+      <article class="impact-item"><span class="impact-icon">♡</span><div><strong>Be there for someone</strong><p>Donations help patients receiving care after accidents, during surgery, or through serious illness.</p></div></article>
+      <article class="impact-item"><span class="impact-icon impact-icon-peach">✳</span><div><strong>It starts with you</strong><p>Joining the donor community is a small step that can help people find support nearby.</p></div></article>
+    </section>
+
+    <section class="groups-section" id="blood-groups">
+      <div class="section-title">
+        <div><span class="section-kicker">EVERY GROUP COUNTS</span><h2>Find your type.<br><span>Share your strength.</span></h2></div>
+        <p>Every blood group is needed. Donors choose whether to appear in the members-only directory.</p>
+      </div>
+      <div class="blood-groups" aria-label="Available blood groups">
+        {% for group in blood_groups %}
+        <div class="blood-group"><span class="group-plus">+</span><strong>{{ group }}</strong></div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="directory-links" id="directory">
+      <article>
+        <span class="section-kicker">DONOR COMMUNITY</span>
+        <h2>Find a donor near you</h2>
+        <p>Search opted-in donors by blood group and city after signing in. Contact details are shown only to signed-in members.</p>
+        <a class="button button-primary" href="{{ url_for('donor_directory') if current_user else url_for('login', next=url_for('donor_directory')) }}">Search donor directory <span aria-hidden="true">→</span></a>
+      </article>
+      <article>
+        <span class="section-kicker">TAMIL NADU DIRECTORY</span>
+        <h2>Blood centres and hospitals</h2>
+        <p>Browse the supplied district listings. Blood-stock availability is not verified here; call the facility to confirm.</p>
+        <a class="button button-outline" href="{{ url_for('hospitals') }}">Browse hospital locations <span aria-hidden="true">→</span></a>
+      </article>
+    </section>
+
+    <section class="register-section" id="register">
+      <div class="register-copy">
+        <span class="section-kicker">YOUR NEXT STEP</span>
+        <h2>Be someone’s<br><span>reason to hope.</span></h2>
+        <p>Create a donor account to register. You decide whether your donor profile appears in the members-only directory.</p>
+        <div class="privacy-note"><span>✓</span><p><strong>You control donor listing.</strong><br>Your profile and phone are shown to signed-in members only if you opt in. You can turn listing off from your account.</p></div>
+      </div>
+      <form class="donor-form" method="post" action="{{ url_for('register_donor') }}">
+        <div class="form-heading"><div><h3>Donor registration</h3><p>Fields marked <span>*</span> are required.</p></div><span class="form-heart">♥</span></div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+          <div class="form-alert {{ category }}" role="status">{{ message }}</div>
+          {% endfor %}
+        {% endwith %}
+        <input type="hidden" name="csrf_token" value="{{ session['csrf_token'] }}">
+        <div class="form-row">
+          <label for="name">Full name <span>*</span></label>
+          <input id="name" name="name" type="text" minlength="2" maxlength="80" autocomplete="name" placeholder="Your name" required>
+        </div>
+        <div class="form-row">
+          <label for="email">Email address <span>*</span></label>
+          <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        </div>
+        <div class="form-row">
+          <label for="password">Password <span>*</span></label>
+          <input id="password" name="password" type="password" minlength="10" autocomplete="new-password" placeholder="At least 10 characters" required>
+        </div>
+        <div class="form-row">
+          <label for="phone">Phone number <span>*</span></label>
+          <input id="phone" name="phone" type="tel" minlength="7" maxlength="24" autocomplete="tel" placeholder="+1 (555) 000-0000" required>
+        </div>
+        <div class="form-grid">
+          <div class="form-row">
+            <label for="city">City <span>*</span></label>
+            <input id="city" name="city" type="text" minlength="2" maxlength="100" autocomplete="address-level2" placeholder="Your city" required>
+          </div>
+          <div class="form-row">
+            <label for="blood_group">Blood group <span>*</span></label>
+            <select id="blood_group" name="blood_group" required>
+              <option value="" disabled selected>Select group</option>
+              {% for group in blood_groups %}
+              <option value="{{ group }}">{{ group }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <label class="consent-row"><input type="checkbox" name="contact_consent" value="yes" required><span>I agree that signed-in patients may see my phone number if I opt in to the donor directory. <b>*</b></span></label>
+        <label class="consent-row"><input type="checkbox" name="directory_opt_in" value="yes"><span>List my name, city, blood group, and phone number for signed-in members.</span></label>
+        <button class="button button-primary submit-button" type="submit">Register as a donor <span aria-hidden="true">→</span></button>
+        <p class="form-disclaimer">Registration does not confirm medical eligibility. Contact a licensed blood donation center for eligibility and donation guidance.</p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="#"><span class="brand-mark" aria-hidden="true">+</span><span>Life<span>Drop</span></span></a>
+    <p>Made with care for communities that show up.</p>
+    <a href="{{ url_for('hospitals') }}">Hospital directory ↑</a>
+  </footer>
+</body>
+</html>

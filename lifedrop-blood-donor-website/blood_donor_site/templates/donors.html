@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find donors · LifeDrop</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark" aria-hidden="true">+</span><span>Life<span>Drop</span></span></a>
+    <nav aria-label="Main navigation"><a href="{{ url_for('account') }}">My account</a><a href="{{ url_for('hospitals') }}">Hospitals</a><a href="{{ url_for('home') }}">Home</a></nav>
+  </header>
+  <main class="subpage subpage-wide">
+    <section class="page-heading">
+      <span class="section-kicker">MEMBERS-ONLY DIRECTORY</span>
+      <h1>Find an opted-in donor</h1>
+      <p>Only donors who chose to be listed appear here. Contact details are shown only to signed-in members; confirm availability directly with the donor.</p>
+    </section>
+    <form class="search-panel" method="get" action="{{ url_for('donor_directory') }}">
+      <div class="form-row"><label for="blood_group">Blood group</label><select id="blood_group" name="blood_group"><option value="">All groups</option>{% for group in blood_groups %}<option value="{{ group }}" {% if selected_group == group %}selected{% endif %}>{{ group }}</option>{% endfor %}</select></div>
+      <div class="form-row"><label for="city">City or district</label><input id="city" name="city" value="{{ city }}" maxlength="100" placeholder="e.g. Chennai"></div>
+      <button class="button button-primary" type="submit">Search donors</button>
+    </form>
+    <p class="result-count">{{ donors|length }} matching donor{{ '' if donors|length == 1 else 's' }} (up to 100 shown).</p>
+    {% if donors %}
+    <section class="donor-grid" aria-label="Matching donors">
+      {% for donor in donors %}
+      <article class="donor-card">
+        <span class="blood-badge">{{ donor["blood_group"] }}</span>
+        <h2>{{ donor["name"] }}</h2>
+        <p>{{ donor["city"] }}</p>
+        <a class="button button-outline" href="tel:{{ donor['phone']|replace(' ', '')|replace('(', '')|replace(')', '') }}">Contact donor · {{ donor["phone"] }}</a>
+      </article>
+      {% endfor %}
+    </section>
+    {% else %}
+    <div class="empty-state"><h2>No listed donors found</h2><p>Try a different city or blood group. Ask donors in your community to opt in to the directory.</p></div>
+    {% endif %}
+  </main>
+</body>
+</html>

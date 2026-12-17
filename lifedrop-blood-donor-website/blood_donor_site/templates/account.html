@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My account · LifeDrop</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark" aria-hidden="true">+</span><span>Life<span>Drop</span></span></a>
+    <nav aria-label="Main navigation"><a href="{{ url_for('hospitals') }}">Hospitals</a><a href="{{ url_for('home') }}">Home</a></nav>
+  </header>
+  <main class="subpage">
+    <section class="account-card account-card-wide">
+      <span class="section-kicker">MY ACCOUNT</span>
+      <h1>Account settings</h1>
+      <p>Signed in as {{ current_user["email"] }} ({{ current_user["role"] }}).</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}<div class="form-alert {{ category }}" role="status">{{ message }}</div>{% endfor %}
+      {% endwith %}
+      {% if donor %}
+      <p>Control whether your phone and donor details are visible in the members-only directory. Turn off listing to remove your profile from search.</p>
+      <form method="post" action="{{ url_for('account') }}">
+        <input type="hidden" name="csrf_token" value="{{ session['csrf_token'] }}">
+        <div class="form-row"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" minlength="7" maxlength="24" value="{{ donor['phone'] }}" required></div>
+        <div class="form-row"><label for="city">City or district</label><input id="city" name="city" type="text" minlength="2" maxlength="100" value="{{ donor['city'] }}" required></div>
+        <div class="form-row">
+          <label for="blood_group">Blood group</label>
+          <select id="blood_group" name="blood_group" required>
+            {% for group in ("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-") %}<option value="{{ group }}" {% if donor["blood_group"] == group %}selected{% endif %}>{{ group }}</option>{% endfor %}
+          </select>
+        </div>
+        <label class="consent-row"><input type="checkbox" name="directory_opt_in" value="yes" {% if donor["listed"] %}checked{% endif %}><span>List my name, city, blood group, and phone number for signed-in members.</span></label>
+        <label class="consent-row"><input type="checkbox" name="contact_consent" value="yes"><span>I confirm I want my phone number visible to signed-in members while listing is on.</span></label>
+        <button class="button button-primary submit-button" type="submit">Save donor settings</button>
+      </form>
+      {% else %}
+      <p>Patient accounts can search the opted-in donor directory and browse hospital locations.</p>
+      <a class="button button-primary" href="{{ url_for('donor_directory') }}">Find donors</a>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
